@@ -22,7 +22,7 @@ const defaultBg=['#FFF9FC','#F5B9D4'];
 const MAX_BG_STOPS=6;
 let zoom=1,activeCategory='전체',activeLayerIndex=0,thumbTimer=0,referencePalette=[],recentReferenceColors=[],referenceImage=null,referenceObjectUrl='',referenceSampleCanvas=null,referenceSelectedColor='',referenceSelectedRgb=null,referenceZoom=1,referencePanX=0,referencePanY=0,referenceViewMetrics=null,activeReferenceColorInput=null,activeReferenceColorLabel='',referenceDragState=null,referenceDockCollapsed=localStorage.getItem('cps-v260-reference-dock-collapsed')==='1',patternRestoreImage=null,patternRestoreObjectUrl='',patternRestoreResult=null,patternRestorePreviousState=null,patternRestoreBusy=false,patternRestoreSourceFile=null,patternRestoreCompareMode='overlay',patternRestoreForcedPresetId='';
 
-function normalizeHexLike(value,fallback='#FFFFFF'){return /^#[0-9a-fA-F]{6}$/.test(String(value||'').trim())?String(value).trim().toUpperCase():fallback}
+function normalizeHexLike(value,fallback='#FFFFFF'){let v=String(value??'').trim().replace(/^#/,'').toUpperCase();if(/^[0-9A-F]{3}$/.test(v))v=v.split('').map(x=>x+x).join('');return /^[0-9A-F]{6}$/.test(v)?'#'+v:fallback}
 function buildGradientStopsFromColors(colors){let list=(Array.isArray(colors)?colors:[...defaultBg]).filter(Boolean).map((c,i)=>normalizeHexLike(c,defaultBg[Math.min(i,defaultBg.length-1)]||'#FFFFFF')).slice(0,MAX_BG_STOPS);if(!list.length)list=[defaultBg[0],defaultBg[1]];if(list.length===1)list.push(list[0]);let step=list.length>1?100/(list.length-1):100;return list.map((color,i)=>({color,pos:Math.round(step*i)}))}
 function normalizeGradientStops(stops,fallbackColors=defaultBg){let base=Array.isArray(stops)?stops.filter(Boolean).slice(0,MAX_BG_STOPS):[];if(!base.length)base=buildGradientStopsFromColors(fallbackColors);let count=Math.max(2,base.length);let out=base.map((stop,i)=>({color:normalizeHexLike(stop?.color,(fallbackColors[i]||fallbackColors[fallbackColors.length-1]||'#FFFFFF')),pos:clampInt(stop?.pos??stop?.offset??Math.round((i/(count-1))*100),0,100,Math.round((i/(count-1))*100))})).sort((a,b)=>a.pos-b.pos);if(out.length<2)out=buildGradientStopsFromColors(fallbackColors);return out.slice(0,MAX_BG_STOPS)}
 function bgStopsToLegacyColors(stops){let sorted=normalizeGradientStops(stops);return [sorted[0].color,sorted[sorted.length-1].color]}
@@ -382,6 +382,7 @@ function composePreviewFrame(){
   return frame
 }
 function renderMainNow(){
+  if(window.GradientStudio?.isActive()){window.GradientStudio.renderPreview();return}
   const frame=composePreviewFrame();
   ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='copy';ctx.drawImage(frame,0,0);ctx.globalCompositeOperation='source-over';
   updateSelected();renderCirclePreview();if(patternRestoreImage)drawPatternRestoreComparison()
@@ -1302,7 +1303,7 @@ function setReferenceSelectedColor(hex,rgb=null,{remember=true,autoApplyActive=f
 }
 function describeColorInput(el){
   if(!el)return '';
-  let row=el.closest('.color-row'),label=row?.querySelector('.color-label')?.textContent?.trim();
+  let row=el.closest('.color-row,.gradient-color-row'),label=row?.querySelector('.color-label,label')?.textContent?.trim();
   if(label)return label;
   let card=el.closest('.gradient-stop-card'),title=card?.querySelector('.gradient-stop-title')?.textContent?.trim();
   if(title)return '배경 '+title;
@@ -1311,11 +1312,11 @@ function describeColorInput(el){
 }
 function rememberActiveReferenceColorInput(el){
   if(!el||el.tagName!=='INPUT')return;
-  let isColor=el.type==='color',isHex=el.type==='text'&&(el.maxLength===7||/^#[0-9A-Fa-f]{0,6}$/.test(el.value||''));
+  let isColor=el.type==='color',isHex=el.type==='text'&&(el.classList.contains('gradient-hex-input')||el.maxLength===7||/^#[0-9A-Fa-f]{0,6}$/.test(el.value||''));
   if(!isColor&&!isHex)return;activeReferenceColorInput=el;activeReferenceColorLabel=describeColorInput(el);openReferenceDockForColorInput();renderReferenceSelectedColor()
 }
 function applyReferenceColorToActiveInput(hex){
-  let el=activeReferenceColorInput;if(!el){toast('먼저 적용할 색상 입력칸을 클릭해줘.');return false}
+  let el=activeReferenceColorInput;if(!el||!el.isConnected||el.closest('[hidden]')){activeReferenceColorInput=null;renderReferenceSelectedColor();toast('먼저 적용할 색상 입력칸을 클릭해줘.');return false}
   hex=normalizeHexLike(hex,'#FFFFFF');
   if(el.type==='color'){el.value=hex;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
   else{el.value=hex;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
@@ -1325,6 +1326,7 @@ function applyReferenceColor(kind,hex=referenceSelectedColor){
   if(!hex){toast('먼저 이미지에서 색상을 선택해줘.');return}
   hex=normalizeHexLike(hex,'#FFFFFF');let layer=currentLayer();
   if(kind==='active'){applyReferenceColorToActiveInput(hex);return}
+  if(window.GradientStudio?.isActive()){window.GradientStudio.applyReferenceColor(kind,hex);return}
   if(kind==='background'){
     setCanvasBackgroundColor(hex);persistAll();syncGlobalControls();renderMain();toast('배경색에 '+hex+' 적용');return
   }
@@ -1341,7 +1343,7 @@ function renderReferenceSelectedColor(){
   if(hex)hex.textContent=referenceSelectedColor||'선택한 색상 없음';
   if(rgb)rgb.textContent=referenceSelectedRgb?('RGB '+referenceSelectedRgb.join(', ')):'이미지를 클릭하면 HEX / RGB가 표시돼.';
   if(target)target.textContent='활성 색상 입력: '+(activeReferenceColorLabel||'없음');
-  if(apply)apply.disabled=!referenceSelectedColor||!activeReferenceColorInput
+  if(apply)apply.disabled=!referenceSelectedColor||!activeReferenceColorInput?.isConnected||!!activeReferenceColorInput?.closest('[hidden]')
 }
 function extractPalette(img,count=5){
   let c=document.createElement('canvas'),max=160,ratio=Math.min(max/(img.naturalWidth||img.width),max/(img.naturalHeight||img.height),1);
@@ -2682,7 +2684,10 @@ window.PatternStudioBridge={
   setCanvasSize:(w,h)=>{state.exportW=clampInt(w,16,8000,state.exportW||2000);state.exportH=clampInt(h,16,8000,state.exportH||2000);if($('#exportW'))$('#exportW').value=state.exportW;if($('#exportH'))$('#exportH').value=state.exportH;persistAll();resizePreviewCanvasToOutput();renderMain()},
   renderMain:()=>renderMain(),
   toast:(msg)=>toast(msg),
-  setZoom:(v)=>setZoom(v)
+  setZoom:(v)=>setZoom(v),
+  setReferenceMode:(isGradient)=>{let dock=$('#referenceColorSection'),target=isGradient?$('#gradientReferenceSlot'):$('#patternReferenceSlot');if(dock&&target&&dock.parentNode!==target)target.appendChild(dock);activeReferenceColorInput=null;activeReferenceColorLabel='';document.querySelectorAll('[data-reference-apply]').forEach(b=>{let kind=b.dataset.referenceApply;b.hidden=isGradient&&!['background','anchor'].includes(kind);if(kind==='anchor')b.textContent=isGradient?'선택 포인트 색상':'대표색 · Anchor'});renderReferenceWorkspace()},
+  activateReferenceInput:(el)=>rememberActiveReferenceColorInput(el),
+  refreshReference:()=>renderReferenceSelectedColor()
 };
 
 loadLocal();
