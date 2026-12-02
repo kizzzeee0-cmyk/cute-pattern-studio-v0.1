@@ -324,7 +324,7 @@
         else if(variant==='cream')index=rr*2+cc;
         else if(variant==='trio')index=rr*2+cc;
         else if(variant==='mini')index=rr*2+cc;
-        let fill=twoColor?(((row+col)&1)?twoColorB:twoColorA):fills[index%fills.length];
+        let fill=twoColor?((((row%2)+2)%2)?twoColorB:twoColorA):fills[index%fills.length];
         drawDiamond(cx,cy,fill)
       }
     }
