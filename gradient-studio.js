@@ -364,6 +364,7 @@ function setMode(next){
   document.querySelectorAll('[data-studio-mode]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-studio-mode')===mode)});
   var tile=document.getElementById('exportTileBtn');if(tile)tile.style.display=mode==='gradient'?'none':'';
   var rnd=document.getElementById('randomizeAll');if(rnd)rnd.textContent=mode==='gradient'?'🎲 그라데이션 랜덤':'🎲 전체 랜덤';
+  var lt=document.getElementById('libraryTitle'),si=document.getElementById('searchInput'),pcnt=document.getElementById('patternCount');if(lt)lt.textContent=mode==='gradient'?'그라데이션 라이브러리':'패턴 라이브러리';if(si)si.style.display=mode==='gradient'?'none':'';if(pcnt)pcnt.style.display=mode==='gradient'?'none':'';
   if(mode==='gradient'){syncUI();syncOverlay();scheduleRender()}else if(window.PatternStudioBridge)window.PatternStudioBridge.renderMain()
 }
 function isActive(){return mode==='gradient'}
@@ -501,7 +502,7 @@ function initToolbar(){
   document.querySelectorAll('[data-studio-mode]').forEach(function(b){b.onclick=function(){setMode(b.getAttribute('data-studio-mode'))}});
   document.querySelectorAll('[data-gradient-tool]').forEach(function(b){b.onclick=function(){tool=b.getAttribute('data-gradient-tool');setToolButtons()}});
   var g=document.getElementById('gradientToggleGuides');if(g)g.onclick=function(){showGuides=!showGuides;g.classList.toggle('active',showGuides);drawOverlay()};
-  var f=document.getElementById('gradientFit');if(f)f.onclick=function(){if(window.PatternStudioBridge)window.PatternStudioBridge.setZoom(1)};
+  var f=document.getElementById('gradientFit');if(f)f.onclick=function(){if(window.PatternStudioBridge)window.PatternStudioBridge.setZoom(1)};var fs=document.getElementById('gradientFullscreen');if(fs)fs.onclick=function(){if(!document.fullscreenElement){stage.requestFullscreen&&stage.requestFullscreen()}else{document.exitFullscreen&&document.exitFullscreen()}};document.addEventListener('fullscreenchange',function(){setTimeout(syncOverlay,40)});
 }
 function init(){
   load();canvas=document.getElementById('previewCanvas');overlay=document.getElementById('gradientOverlayCanvas');stage=document.getElementById('canvasStage');if(!canvas||!overlay||!stage)return;ctx=canvas.getContext('2d');octx=overlay.getContext('2d');
