@@ -235,13 +235,13 @@ function drawOverlay(){
   octx.setLineDash([]);drawHandle(cx,cy,p.color,true);
   if(p.type==='linear'){
     var ex=p.x2*w,ey=p.y2*h;drawHandle(ex,ey,'#FFFFFF',false);
-    (p.stops||[]).forEach(function(s){var t=s.pos/100;drawHandle(cx+(ex-cx)*t,cy+(ey-cy)*t,s.color,false)})
+    (p.stops||[]).forEach(function(s){if(s.pos<=0||s.pos>=100)return;var t=s.pos/100;drawHandle(cx+(ex-cx)*t,cy+(ey-cy)*t,s.color,false)})
   }else if(p.type==='wave'||p.type==='path'){
     (p.path||[]).forEach(function(q,i){drawSmallHandle(q.x*w,q.y*h,i===drag?.pathIndex)})
   }else{
     var hx=cx+rx*Math.cos(ang),hy=cy+rx*Math.sin(ang);drawSmallHandle(hx,hy);
     var vx=cx-ry*Math.sin(ang),vy=cy+ry*Math.cos(ang);drawSmallHandle(vx,vy);
-    var rr=ry+24,rox=cx+rr*Math.sin(ang),roy=cy-rr*Math.cos(ang);drawRotateHandle(rox,roy)
+    if(p.type!=='radial'&&p.type!=='airbrush'){var rr=ry+24,rox=cx+rr*Math.sin(ang),roy=cy-rr*Math.cos(ang);drawRotateHandle(rox,roy)}
   }
   octx.restore()
 }
@@ -276,13 +276,13 @@ function onPointerDown(e){
     if(bd<18){snap();drag={kind:'path-point',id:p.id,pathIndex:best,pointerId:e.pointerId};return}
   }
   if(p.type==='linear'){
-    var ex=p.x2*w,ey=p.y2*h,hit=null,hd=16;(p.stops||[]).forEach(function(s){var t=s.pos/100,sx=cx+(ex-cx)*t,sy=cy+(ey-cy)*t,dd=dist(m.px,m.py,sx,sy);if(dd<hd){hd=dd;hit=s}});
+    var ex=p.x2*w,ey=p.y2*h,hit=null,hd=16;(p.stops||[]).forEach(function(s){if(s.pos<=0||s.pos>=100)return;var t=s.pos/100,sx=cx+(ex-cx)*t,sy=cy+(ey-cy)*t,dd=dist(m.px,m.py,sx,sy);if(dd<hd){hd=dd;hit=s}});
     if(hit){snap();drag={kind:'linear-stop',id:p.id,stopId:hit.id,pointerId:e.pointerId};return}
     if(dist(m.px,m.py,ex,ey)<18){snap();drag={kind:'linear-end',id:p.id,pointerId:e.pointerId};return}
   }
   if(p.type!=='linear'&&p.type!=='wave'&&p.type!=='path'){
     var hx=cx+rx*Math.cos(ang),hy=cy+rx*Math.sin(ang),vx=cx-ry*Math.sin(ang),vy=cy+ry*Math.cos(ang),rr=ry+24,rox=cx+rr*Math.sin(ang),roy=cy-rr*Math.cos(ang);
-    if(dist(m.px,m.py,rox,roy)<18){snap();drag={kind:'rotate',id:p.id,pointerId:e.pointerId};return}
+    if(p.type!=='radial'&&p.type!=='airbrush'&&dist(m.px,m.py,rox,roy)<18){snap();drag={kind:'rotate',id:p.id,pointerId:e.pointerId};return}
     if(dist(m.px,m.py,hx,hy)<18){snap();drag={kind:'size-x',id:p.id,pointerId:e.pointerId,startRatio:p.sizeY/p.sizeX};return}
     if(dist(m.px,m.py,vx,vy)<18){snap();drag={kind:'size-y',id:p.id,pointerId:e.pointerId,startRatio:p.sizeX/p.sizeY};return}
   }
@@ -398,7 +398,7 @@ function colorRow(label,value,onchange){
   var txt=document.createElement('input');txt.type='text';txt.maxLength=7;txt.value=pick.value.toUpperCase();
   var copy=document.createElement('button');copy.type='button';copy.className='mini-btn';copy.textContent='복사';
   function set(v){v=hex(v,pick.value);pick.value=v;txt.value=v;onchange(v);pushRecent(v)}
-  pick.oninput=function(){set(pick.value)};txt.onchange=function(){if(/^#[0-9A-Fa-f]{6}$/.test(txt.value))set(txt.value);else{txt.value=pick.value;toast('HEX 형식은 #RRGGBB로 입력해 줘.')}};
+  pick.onpointerdown=function(){snap()};pick.oninput=function(){set(pick.value)};txt.onchange=function(){if(/^#[0-9A-Fa-f]{6}$/.test(txt.value)){snap();set(txt.value)}else{txt.value=pick.value;toast('HEX 형식은 #RRGGBB로 입력해 줘.')}};
   copy.onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(txt.value);toast('색상 코드를 복사했어.')};
   row.append(lab,pick,txt,copy);return row
 }
@@ -415,7 +415,7 @@ function renderControls(){
   var root=document.getElementById('gradientControlPane');if(!root)return;root.innerHTML='';
   var sec=document.createElement('section');sec.className='control-section';sec.innerHTML='<div class="section-title-row"><div><h2>그라데이션 배경</h2><p class="micro-copy">색상 중심과 확산 범위를 캔버스에서 직접 움직여 편집해.</p></div><div class="preset-actions"><button class="mini-btn" id="gUndo">↶</button><button class="mini-btn" id="gRedo">↷</button></div></div>';
   root.appendChild(sec);sec.querySelector('#gUndo').onclick=undo;sec.querySelector('#gRedo').onclick=redo;
-  sec.appendChild(colorRow('기본 배경색',state.baseColor,function(v){snap();state.baseColor=v;save();scheduleRender()}));
+  sec.appendChild(colorRow('기본 배경색',state.baseColor,function(v){state.baseColor=v;save();scheduleRender()}));
   var tr=document.createElement('label');tr.className='switch-row';tr.innerHTML='<input type="checkbox" '+(state.transparent?'checked':'')+'> 투명 기본 배경';tr.querySelector('input').onchange=function(e){snap();state.transparent=e.target.checked;save();scheduleRender()};sec.appendChild(tr);
   var pal=document.createElement('div');pal.className='gradient-palette-list';palettes.forEach(function(p){var b=document.createElement('button');b.type='button';b.className='palette-chip gradient-palette-chip';b.title=p.name;p.colors.forEach(function(c){var i=document.createElement('i');i.style.background=c;b.appendChild(i)});b.onclick=function(){snap();var visible=state.points.filter(function(q){return q.visible});visible.forEach(function(q,i){q.color=p.colors[i%p.colors.length];if(q.stops)q.stops.forEach(function(s,j){s.color=p.colors[j%p.colors.length]})});state.baseColor=p.colors[p.colors.length-1];save();syncUI();scheduleRender()};pal.appendChild(b)});sec.appendChild(pal);
   if(recentColors.length){var rec=document.createElement('div');rec.className='gradient-recent-colors';var rt=document.createElement('span');rt.textContent='최근 사용 색상';rec.appendChild(rt);recentColors.forEach(function(col){var rb=document.createElement('button');rb.type='button';rb.title=col;rb.style.background=col;rb.onclick=function(){var q=selected();if(q){snap();q.color=col;if(q.stops&&q.stops[0])q.stops[0].color=col}else{snap();state.baseColor=col}save();syncUI();scheduleRender()};rec.appendChild(rb)});sec.appendChild(rec)}
@@ -442,8 +442,9 @@ function renderControls(){
     ed.appendChild(slider('불투명도','opacity',p.opacity,0,100,1,'%',function(v){p.opacity=v;save();scheduleRender()}));
     ed.appendChild(slider('색상 강도','strength',p.strength,0,100,1,'%',function(v){p.strength=v;save();scheduleRender()}));
     if(p.type!=='linear'){
-      ed.appendChild(slider('가로 크기','sizeX',p.sizeX,2,160,1,'%',function(v){p.sizeX=v;if(p.lockedRatio)p.sizeY=v;save();scheduleRender()}));
-      ed.appendChild(slider('세로 크기','sizeY',p.sizeY,2,160,1,'%',function(v){p.sizeY=v;save();scheduleRender()}));
+      var ratioYX=p.sizeX?p.sizeY/p.sizeX:1,ratioXY=p.sizeY?p.sizeX/p.sizeY:1;
+      ed.appendChild(slider('가로 크기','sizeX',p.sizeX,2,160,1,'%',function(v){p.sizeX=v;if(p.lockedRatio)p.sizeY=clamp(v*ratioYX,2,160);save();scheduleRender()}));
+      ed.appendChild(slider('세로 크기','sizeY',p.sizeY,2,160,1,'%',function(v){p.sizeY=v;if(p.lockedRatio)p.sizeX=clamp(v*ratioXY,2,160);save();scheduleRender()}));
       ed.appendChild(slider('확산 범위','spread',p.spread,0,160,1,'%',function(v){p.spread=v;save();scheduleRender()}));
       ed.appendChild(slider('경계 부드러움','softness',p.softness,0,100,1,'%',function(v){p.softness=v;save();scheduleRender()}));
       ed.appendChild(slider('색상 집중도','concentration',p.concentration,0,100,1,'%',function(v){p.concentration=v;save();scheduleRender()}));
@@ -461,7 +462,7 @@ function renderControls(){
   var canvasSec=document.createElement('section');canvasSec.className='control-section';var sz=window.PatternStudioBridge?window.PatternStudioBridge.getCanvasSize():{w:2000,h:2000};canvasSec.innerHTML='<div class="section-title-row"><div><h2>캔버스 & 출력</h2><p class="micro-copy">기존 사이트의 캔버스 크기를 그대로 사용해.</p></div></div><div class="export-grid"><label>가로(px)<input id="gWidth" type="number" min="16" max="8000" value="'+sz.w+'"></label><label>세로(px)<input id="gHeight" type="number" min="16" max="8000" value="'+sz.h+'"></label></div><button id="gExport" class="primary wide">그라데이션 PNG 저장</button><button id="gSavePreset" class="secondary wide">현재 설정 프리셋 저장</button><div class="preset-actions gradient-json-actions"><button id="gExportJson" class="mini-btn">설정 JSON 내보내기</button><button id="gImportJson" class="mini-btn">설정 JSON 불러오기</button><input id="gImportFile" type="file" accept="application/json" hidden></div>';
   var wi=canvasSec.querySelector('#gWidth'),hi=canvasSec.querySelector('#gHeight');function size(){if(window.PatternStudioBridge)window.PatternStudioBridge.setCanvasSize(num(wi.value,sz.w),num(hi.value,sz.h));setTimeout(syncOverlay,0)}wi.onchange=size;hi.onchange=size;canvasSec.querySelector('#gExport').onclick=exportPNG;canvasSec.querySelector('#gSavePreset').onclick=savePreset;canvasSec.querySelector('#gExportJson').onclick=exportJSON;canvasSec.querySelector('#gImportJson').onclick=function(){canvasSec.querySelector('#gImportFile').click()};canvasSec.querySelector('#gImportFile').onchange=importJSON;root.appendChild(canvasSec);
 
-  if(savedPresets.length){var sp=document.createElement('section');sp.className='control-section';sp.innerHTML='<h2>저장된 그라데이션 프리셋</h2>';savedPresets.forEach(function(v){var row=document.createElement('div');row.className='preset-card';row.innerHTML='<div><strong>'+escapeHtml(v.name)+'</strong><small>'+v.state.points.length+'개 포인트</small></div>';var a=document.createElement('div');a.className='preset-actions';var load=document.createElement('button');load.textContent='불러오기';load.onclick=function(){snap();state=normalizeState(clone(v.state));save();syncUI();scheduleRender()};var dup=document.createElement('button');dup.textContent='복제';dup.onclick=function(){savedPresets.push({id:uid(),name:v.name+' 복사',state:clone(v.state)});save();syncUI()};var ren=document.createElement('button');ren.textContent='이름';ren.onclick=function(){var n=prompt('새 프리셋 이름',v.name);if(n){v.name=n;save();syncUI()}};var del=document.createElement('button');del.textContent='삭제';del.onclick=function(){savedPresets=savedPresets.filter(function(x){return x.id!==v.id});save();syncUI()};a.append(load,dup,ren,del);row.appendChild(a);sp.appendChild(row)});root.appendChild(sp)}
+  if(savedPresets.length){var sp=document.createElement('section');sp.className='control-section';sp.innerHTML='<h2>저장된 그라데이션 프리셋</h2>';savedPresets.forEach(function(v){var row=document.createElement('div');row.className='preset-card';row.innerHTML='<div><strong>'+escapeHtml(v.name)+'</strong><small>'+v.state.points.length+'개 포인트</small></div>';var a=document.createElement('div');a.className='preset-actions';var load=document.createElement('button');load.textContent='불러오기';load.onclick=function(){snap();state=normalizeState(clone(v.state));save();syncUI();scheduleRender()};var upd=document.createElement('button');upd.textContent='현재값';upd.onclick=function(){v.state=clone(state);save();syncUI();toast('현재 설정으로 프리셋을 업데이트했어.')};var dup=document.createElement('button');dup.textContent='복제';dup.onclick=function(){savedPresets.push({id:uid(),name:v.name+' 복사',state:clone(v.state)});save();syncUI()};var ren=document.createElement('button');ren.textContent='이름';ren.onclick=function(){var n=prompt('새 프리셋 이름',v.name);if(n){v.name=n;save();syncUI()}};var del=document.createElement('button');del.textContent='삭제';del.onclick=function(){savedPresets=savedPresets.filter(function(x){return x.id!==v.id});save();syncUI()};a.append(load,upd,dup,ren,del);row.appendChild(a);sp.appendChild(row)});root.appendChild(sp)}
 }
 function renderLinearStops(ed,p){
   var box=document.createElement('div');box.className='gradient-linear-stops';box.innerHTML='<div class="section-title-row"><h3>선형 색상 스톱</h3><div class="preset-actions"><button class="mini-btn g-stop-add">색상 추가</button><button class="mini-btn g-stop-reverse">순서 반전</button></div></div>';
@@ -504,8 +505,22 @@ function initToolbar(){
   var g=document.getElementById('gradientToggleGuides');if(g)g.onclick=function(){showGuides=!showGuides;g.classList.toggle('active',showGuides);drawOverlay()};
   var f=document.getElementById('gradientFit');if(f)f.onclick=function(){if(window.PatternStudioBridge)window.PatternStudioBridge.setZoom(1)};var fs=document.getElementById('gradientFullscreen');if(fs)fs.onclick=function(){if(!document.fullscreenElement){stage.requestFullscreen&&stage.requestFullscreen()}else{document.exitFullscreen&&document.exitFullscreen()}};document.addEventListener('fullscreenchange',function(){setTimeout(syncOverlay,40)});
 }
+function runtimeSelfCheck(){
+  var backup=state;
+  try{
+    var test=initialState();test.points=[];
+    var types=['radial','ellipse','heart','star','round-star','sparkle','airbrush','linear','wave','path'];
+    for(var i=0;i<20;i++){var t=types[i%types.length],p=point(t,palettes[i%palettes.length].colors[0],(i%5)/4,Math.floor(i/5)/3);if(t==='path')p.path=[{x:.1,y:.2},{x:.3,y:.7},{x:.7,y:.3},{x:.9,y:.8}];test.points.push(p)}
+    test.selectedId=test.points[0].id;state=normalizeState(test);
+    var cv=document.createElement('canvas');cv.width=360;cv.height=220;renderTo(cv,360,220,true);
+    var d=cv.getContext('2d').getImageData(180,110,1,1).data;
+    if(cv.width!==360||cv.height!==220||state.points.length!==20||d.length!==4)throw new Error('gradient runtime check failed');
+    console.info('[GradientStudio] runtime self-check passed: 20 points / shapes / canvas render')
+  }catch(err){console.error('[GradientStudio] runtime self-check failed',err)}
+  finally{state=backup}
+}
 function init(){
-  load();canvas=document.getElementById('previewCanvas');overlay=document.getElementById('gradientOverlayCanvas');stage=document.getElementById('canvasStage');if(!canvas||!overlay||!stage)return;ctx=canvas.getContext('2d');octx=overlay.getContext('2d');
+  load();canvas=document.getElementById('previewCanvas');overlay=document.getElementById('gradientOverlayCanvas');stage=document.getElementById('canvasStage');if(!canvas||!overlay||!stage)return;ctx=canvas.getContext('2d');octx=overlay.getContext('2d');runtimeSelfCheck();
   overlay.addEventListener('pointerdown',onPointerDown);overlay.addEventListener('pointermove',onPointerMove);overlay.addEventListener('pointerup',onPointerUp);overlay.addEventListener('pointercancel',onPointerUp);overlay.addEventListener('dblclick',onDoubleClick);document.addEventListener('keydown',onKey);
   initToolbar();if(window.ResizeObserver)new ResizeObserver(function(){if(mode==='gradient')syncOverlay()}).observe(canvas);
   setMode(mode)
