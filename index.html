@@ -4,15 +4,15 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#f7f5ff" />
-  <title>Cute Pattern Studio v3.0.0</title>
-  <link rel="stylesheet" href="styles.css?v=3.0.0" />
+  <title>Cute Pattern Studio v3.0.1</title>
+  <link rel="stylesheet" href="styles.css?v=3.0.1" />
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
       <div>
         <div class="eyebrow">2000 × 2000 PATTERN BACKGROUND MAKER</div>
-        <h1>Cute Pattern Studio <span>v3.0.0</span></h1>
+        <h1>Cute Pattern Studio <span>v3.0.1</span></h1>
         <p class="subtitle">반복 패턴 · 점선 체크 · Anchor Color · HEX/스포이드 자유 색상</p>
       </div>
       <div class="top-actions">
@@ -253,7 +253,7 @@
               <img id="patternRestorePreview" alt="분석할 패턴 이미지 미리보기" hidden />
               <div class="pattern-restore-drop-copy">
                 <strong>PNG / JPG / WEBP를 끌어놓거나 클릭</strong>
-                <span>v3.0.0 이후 저장 PNG는 메타데이터의 실제 설정값을 우선 복원해. 메타데이터가 없으면 색상 영역·반복 주기·선 두께·간격을 분석한 뒤 기존 프리셋으로 재생성해.</span>
+                <span>v3.0.1 이후 저장 PNG는 메타데이터의 실제 설정값을 우선 복원해. 메타데이터가 없으면 색상 영역·반복 주기·선 두께·간격을 분석한 뒤 기존 프리셋으로 재생성해.</span>
               </div>
             </div>
 
@@ -289,7 +289,7 @@
             <div class="micro-copy pattern-restore-note">복원 뒤 캔버스 크기와 패턴 크기는 완전히 독립적으로 편집돼. 캔버스를 2048×298에서 2320×338로 변경해도 복원된 체크/격자 크기는 그대로 유지되고 반복 영역만 늘어나.</div>
           </section>
 
-          <section id="referenceColorSection" class="control-section reference-dock">
+          <div id="patternReferenceSlot"><section id="referenceColorSection" class="control-section reference-dock">
             <div class="section-title-row">
               <div>
                 <h2>참고 이미지 스포이드</h2>
@@ -368,7 +368,7 @@
               </div>
               <div id="recentReferenceColors" class="recent-reference-colors"></div>
             </div>
-          </section>
+          </section></div>
 
           
 
@@ -407,7 +407,7 @@
           </section>
 
           <section class="control-section info-box">
-            <h3>v3.0.0 고급 그라데이션 배경 제작 + 패턴 기능 유지</h3>
+            <h3>v3.0.1 고급 그라데이션 배경 제작 + 패턴 기능 유지</h3>
             <p>NEW · 패턴 제작 / 그라데이션 배경 제작 독립 모드 분리 · 각 모드 작업 상태 개별 유지</p>
             <p>NEW · 선형 / 방사형 / 타원형 / 멀티컬러 / 자유형 / 하트 / 별 / 사각 반짝이 / 에어브러시 / 웨이브 / 오로라 그라데이션</p>
             <p>NEW · 캔버스 색상 포인트 직접 드래그 · 확산 범위 X/Y 핸들 · 회전 핸들 · 선형 시작/끝/중간 스톱 직접 편집</p>
@@ -449,14 +449,14 @@
             <p>45° 사선 해칭 두께 소폭 증가 · 노갭 3톤 / 레이어드 패브릭 / 레퍼런스 플래드에 적용</p>
           </section>
         </div>
-        <div id="gradientControlPane" class="control-scroll gradient-control-pane" hidden></div>
+        <div id="gradientControlPane" class="control-scroll gradient-control-pane" hidden><div id="gradientEditorContent"></div><div id="gradientReferenceSlot"></div></div>
       </aside>
     </main>
   </div>
 
   <div id="toast" class="toast"></div>
-  <script src="patterns.js?v=3.0.0"></script>
-  <script src="app.js?v=3.0.0"></script>
-  <script src="gradient-studio.js?v=3.0.0"></script>
+  <script src="patterns.js?v=3.0.1"></script>
+  <script src="app.js?v=3.0.1"></script>
+  <script src="gradient-studio.js?v=3.0.1"></script>
 </body>
 </html>
