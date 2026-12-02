@@ -1318,6 +1318,7 @@ function rememberActiveReferenceColorInput(el){
 function applyReferenceColorToActiveInput(hex){
   let el=activeReferenceColorInput;if(!el||!el.isConnected||el.closest('[hidden]')){activeReferenceColorInput=null;renderReferenceSelectedColor();toast('먼저 적용할 색상 입력칸을 클릭해줘.');return false}
   hex=normalizeHexLike(hex,'#FFFFFF');
+  if(typeof el.applyStudioReferenceColor==='function'){el.applyStudioReferenceColor(hex);toast((activeReferenceColorLabel||'현재 색상 입력')+'에 '+hex+' 적용');return true}
   if(el.type==='color'){el.value=hex;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
   else{el.value=hex;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
   toast((activeReferenceColorLabel||'현재 색상 입력')+'에 '+hex+' 적용');return true
@@ -1338,6 +1339,7 @@ function applyReferenceColor(kind,hex=referenceSelectedColor){
   let label={pattern1:'패턴 색상 1',pattern2:'패턴 색상 2',pattern3:'패턴 색상 3',line:'선 / 외곽선'}[kind];toast(label+'에 '+hex+' 적용')
 }
 function renderReferenceSelectedColor(){
+  if(activeReferenceColorInput&&(!activeReferenceColorInput.isConnected||activeReferenceColorInput.closest('[hidden]'))){activeReferenceColorInput=null;activeReferenceColorLabel=''}
   let sw=$('#referenceSelectedSwatch'),hex=$('#referenceSelectedHex'),rgb=$('#referenceSelectedRgb'),target=$('#referenceActiveTarget'),apply=$('#applyReferenceToActive');
   if(sw)sw.style.background=referenceSelectedColor||'transparent';
   if(hex)hex.textContent=referenceSelectedColor||'선택한 색상 없음';
