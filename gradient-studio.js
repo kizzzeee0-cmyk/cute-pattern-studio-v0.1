@@ -121,7 +121,7 @@ function softShape(c,w,h,p,kind){
       window.PatternEngine.traceHeart(c,rx,ry);c.filter=blur>.1?'blur('+blur+'px)':'none';c.strokeStyle=rgba(p.color,a);c.lineWidth=Math.max(.5,Math.min(rx,ry)*(.025+extent*.24));c.stroke();
     }else{
       var core=clamp(p.concentration/100,0,1),fade=Math.max(0,Math.min(rx,ry)*extent*soft*.48);
-      window.PatternEngine.traceHeart(c,rx,ry);c.filter=fade>.1?'blur('+fade+'px)':'none';c.fillStyle=rgba(p.color,a*(1-core*.40));c.fill();
+      window.PatternEngine.traceHeart(c,rx,ry);c.filter=fade>.1?'blur('+fade+'px)':'none';c.fillStyle=rgba(p.color,fade>.1?a*(1-core*.40):a);c.fill();
       if(core>0&&fade>.1){window.PatternEngine.traceHeart(c,rx*(.70+.30*core),ry*(.70+.30*core));c.filter='blur('+Math.max(.1,fade*.35)+'px)';c.fillStyle=rgba(p.color,a*core*.40);c.fill()}
     }
     c.restore();return
@@ -372,10 +372,10 @@ function setMode(next){
   var rnd=document.getElementById('randomizeAll');if(rnd)rnd.textContent=mode==='gradient'?'🎲 그라데이션 랜덤':'🎲 전체 랜덤';
   var lt=document.getElementById('libraryTitle'),si=document.getElementById('searchInput'),pcnt=document.getElementById('patternCount');if(lt)lt.textContent=mode==='gradient'?'그라데이션 라이브러리':'패턴 라이브러리';if(si)si.style.display=mode==='gradient'?'none':'';if(pcnt)pcnt.style.display=mode==='gradient'?'none':'';
   if(window.PatternStudioBridge)window.PatternStudioBridge.setReferenceMode(mode==='gradient');
-  if(mode==='gradient'){syncUI();syncOverlay();scheduleRender()}else if(window.PatternStudioBridge)window.PatternStudioBridge.renderMain()
+  if(mode==='gradient'){syncUI();syncOverlay();scheduleRender()}else if(window.PatternStudioBridge){var note=document.querySelector('.preview-note');if(note)note.innerHTML='미리보기는 현재 설정한 <b>배경색 + 패턴 레이어 조합</b>을 그대로 보여주고, 저장 시에도 같은 방식으로 다시 그립니다. 심리스 타일 저장은 가장자리 반복을 위해 <b>불규칙함을 자동으로 0</b>으로 맞춰 내보냅니다.';window.PatternStudioBridge.renderMain()}
 }
 function isActive(){return mode==='gradient'}
-function applyReferenceColor(kind,color){var v=parseHex(color);if(!v)return;var p=selected();if(kind!=='background'&&!p){toast('먼저 색상 포인트를 선택해 줘.');return}snap();if(kind==='background')state.baseColor=v;else{p.color=v;if(p.stops?.length)p.stops[0].color=v}pushRecent(v);save();syncUI();scheduleRender();toast('추출 색상 '+v+' 적용')}
+function applyReferenceColor(kind,color){var v=parseHex(color);if(!v)return;var p=selected();if(kind!=='background'&&!p){toast('먼저 색상 포인트를 선택해 줘.');return}snap();if(kind==='background')state.baseColor=v;else{p.color=v;if(p.type==='linear'&&p.stops?.length)p.stops[0].color=v}pushRecent(v);save();syncUI();scheduleRender();toast('추출 색상 '+v+' 적용')}
 function toast(t){if(window.PatternStudioBridge&&window.PatternStudioBridge.toast)window.PatternStudioBridge.toast(t);else{var e=document.getElementById('toast');if(e){e.textContent=t;e.classList.add('show');setTimeout(function(){e.classList.remove('show')},1500)}}}
 function renderPresetList(){
   var wrap=document.getElementById('gradientPresetList'),tabs=document.getElementById('gradientCategoryTabs');if(!wrap||!tabs)return;
@@ -409,6 +409,7 @@ function colorRow(label,value,onchange){
   var ref=document.createElement('button');ref.type='button';ref.className='mini-btn gradient-ref';ref.textContent='이미지';ref.title='참고 이미지에서 색상 추출';
   var committed=hex(value,'#FFFFFF');
   function set(v){var next=parseHex(v);if(!next)return false;pick.value=next;txt.value=next;if(next!==committed){committed=next;onchange(next);pushRecent(next)}return true}
+  pick.applyStudioReferenceColor=txt.applyStudioReferenceColor=function(v){var next=parseHex(v);if(next&&next!==committed){snap();set(next)}};
   pick.onpointerdown=function(){snap()};pick.oninput=function(){set(pick.value)};
   txt.onchange=function(){var v=parseHex(txt.value);if(v){if(v!==committed)snap();set(v)}else{txt.value=committed;toast('HEX 색상은 #RRGGBB, RRGGBB 또는 #RGB로 입력해 줘.')}};
   txt.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();txt.blur()}};
