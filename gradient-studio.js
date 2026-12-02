@@ -177,6 +177,7 @@ function strokePath(c,w,h,p,pts){
     }
     c.lineWidth=ww;c.strokeStyle=rgba(p.color,a);c.stroke()
   }
+  if(p.closed&&pts.length>2){c.beginPath();c.moveTo(pts[0].x*w,pts[0].y*h);for(var z=1;z<pts.length;z++)c.lineTo(pts[z].x*w,pts[z].y*h);c.closePath();c.fillStyle=rgba(p.color,alpha*(.08+.18*p.concentration/100));c.fill()}
   c.restore()
 }
 function renderTo(target,w,h,clean){
@@ -217,13 +218,17 @@ function syncOverlay(){
   overlay.style.left=(canvas.offsetLeft)+'px';overlay.style.top=(canvas.offsetTop)+'px';
   drawOverlay()
 }
+function displayCenter(p,w,h){
+  var ax=p.x*w,ay=p.y*h,margin=10;
+  return {x:clamp(ax,margin,w-margin),y:clamp(ay,margin,h-margin),outside:ax<0||ax>w||ay<0||ay>h,actualX:ax,actualY:ay}
+}
 function drawOverlay(){
   if(!overlay||mode!=='gradient')return;
   syncOverlayGeometryOnly();octx.clearRect(0,0,overlay.width,overlay.height);
   if(state.cleanPreview||!showHandles)return;
   var w=overlay.width,h=overlay.height,p=selected();
   octx.save();
-  state.points.forEach(function(q){if(q.visible&&(!p||q.id!==p.id))drawHandle(q.x*w,q.y*h,q.color,false)});
+  state.points.forEach(function(q){if(q.visible&&(!p||q.id!==p.id)){var dc=displayCenter(q,w,h);drawHandle(dc.x,dc.y,q.color,false);if(dc.outside){octx.beginPath();octx.arc(dc.x,dc.y,10,0,Math.PI*2);octx.lineWidth=1.5;octx.strokeStyle='rgba(105,86,188,.8)';octx.stroke()}}});
   if(!p){octx.restore();return}
   var cx=p.x*w,cy=p.y*h,base=Math.min(w,h),rx=base*p.sizeX/100*(1+p.spread/130),ry=base*p.sizeY/100*(1+p.spread/130),ang=p.rotation*Math.PI/180;
   octx.lineWidth=2;octx.setLineDash([7,6]);octx.strokeStyle='rgba(255,255,255,.95)';octx.shadowColor='rgba(55,45,92,.45)';octx.shadowBlur=3;
@@ -232,7 +237,7 @@ function drawOverlay(){
     else if(p.type==='heart'||p.type==='star'||p.type==='round-star'||p.type==='sparkle'){octx.save();octx.translate(cx,cy);octx.rotate(ang);octx.strokeRect(-rx,-ry,rx*2,ry*2);octx.restore()}
     else if(p.type!=='wave'&&p.type!=='path'){octx.beginPath();octx.ellipse(cx,cy,rx,ry,ang,0,Math.PI*2);octx.stroke()}
   }
-  octx.setLineDash([]);drawHandle(cx,cy,p.color,true);
+  octx.setLineDash([]);var centerHandle=displayCenter(p,w,h);drawHandle(centerHandle.x,centerHandle.y,p.color,true);if(centerHandle.outside){octx.beginPath();octx.arc(centerHandle.x,centerHandle.y,13,0,Math.PI*2);octx.lineWidth=2;octx.strokeStyle='#7B66DA';octx.stroke()}
   if(p.type==='linear'){
     var ex=p.x2*w,ey=p.y2*h;drawHandle(ex,ey,'#FFFFFF',false);
     (p.stops||[]).forEach(function(s){if(s.pos<=0||s.pos>=100)return;var t=s.pos/100;drawHandle(cx+(ex-cx)*t,cy+(ey-cy)*t,s.color,false)})
@@ -286,8 +291,8 @@ function onPointerDown(e){
     if(dist(m.px,m.py,hx,hy)<18){snap();drag={kind:'size-x',id:p.id,pointerId:e.pointerId,startRatio:p.sizeY/p.sizeX};return}
     if(dist(m.px,m.py,vx,vy)<18){snap();drag={kind:'size-y',id:p.id,pointerId:e.pointerId,startRatio:p.sizeX/p.sizeY};return}
   }
-  if(dist(m.px,m.py,cx,cy)<24){snap();drag={kind:'move',id:p.id,pointerId:e.pointerId,startX:p.x,startY:p.y,startPointerX:m.x,startPointerY:m.y,pathStart:(p.path?clone(p.path):null)};return}
-  var nearest=null,nd=28;state.points.forEach(function(q){var dd=dist(m.px,m.py,q.x*w,q.y*h);if(dd<nd){nd=dd;nearest=q}});
+  var selectedDisplay=displayCenter(p,w,h);if(dist(m.px,m.py,selectedDisplay.x,selectedDisplay.y)<24){snap();drag={kind:'move',id:p.id,pointerId:e.pointerId,startX:p.x,startY:p.y,startPointerX:m.x,startPointerY:m.y,pathStart:(p.path?clone(p.path):null)};return}
+  var nearest=null,nd=28;state.points.forEach(function(q){var dc=displayCenter(q,w,h),dd=dist(m.px,m.py,dc.x,dc.y);if(dd<nd){nd=dd;nearest=q}});
   if(nearest){state.selectedId=nearest.id;snap();drag={kind:'move',id:nearest.id,pointerId:e.pointerId,startX:nearest.x,startY:nearest.y,startPointerX:m.x,startPointerY:m.y,pathStart:(nearest.path?clone(nearest.path):null)};syncUI();drawOverlay()}
 }
 function onPointerMove(e){
@@ -305,7 +310,7 @@ function onPointerMove(e){
 function onPointerUp(e){
   if(!drag||drag.pointerId!==e.pointerId)return;drag=null;save();syncUI();scheduleRender()
 }
-function onDoubleClick(e){if(mode!=='gradient'||tool!=='select')return;var m=posFromEvent(e);snap();addPoint('radial',m.x,m.y)}
+function onDoubleClick(e){if(mode!=='gradient'||tool!=='select')return;var m=posFromEvent(e);addPoint('radial',m.x,m.y)}
 function addPoint(type,x,y,color){
   if(state.points.length>=MAX_POINTS){toast('색상 포인트는 최대 '+MAX_POINTS+'개까지 사용할 수 있어.');return}
   snap();var p=point(type||'radial',color||recentColors[0]||'#CAE7FF',x==null?.5:x,y==null?.5:y);p.name=typeLabel(p.type);state.points.push(p);state.selectedId=p.id;pushRecent(p.color);save();syncUI();scheduleRender()
