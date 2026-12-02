@@ -456,3 +456,6 @@ input[type=range]{accent-color:#ef82a7}
   .gradient-preset-list{max-height:460px}
   .gradient-toolbar{width:100%;max-width:none}
 }
+
+.gradient-recent-colors{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}.gradient-recent-colors>span{font-size:9px;color:var(--muted);margin-right:2px}.gradient-recent-colors button{width:24px;height:24px;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(80,70,105,.16)}
+#canvasStage:fullscreen{background:#f7f5ff;padding:42px;display:flex;align-items:center;justify-content:center}#canvasStage:fullscreen #previewCanvas{max-width:92vw!important;max-height:90vh!important}
