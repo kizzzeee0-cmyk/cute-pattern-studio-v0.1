@@ -466,7 +466,7 @@ function onKey(e){
   var p=selected();if(!p)return;
   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();removePoint(p.id);return}
   if(e.key==='Escape'){state.selectedId=null;save();syncUI();drawOverlay();return}
-  var step=e.shiftKey?.01:.002;if(e.key==='ArrowLeft'){snap();p.x-=step}else if(e.key==='ArrowRight'){snap();p.x+=step}else if(e.key==='ArrowUp'){snap();p.y-=step}else if(e.key==='ArrowDown'){snap();p.y+=step}else return;
+  var step=e.shiftKey ? .01 : .002;if(e.key==='ArrowLeft'){snap();p.x-=step}else if(e.key==='ArrowRight'){snap();p.x+=step}else if(e.key==='ArrowUp'){snap();p.y-=step}else if(e.key==='ArrowDown'){snap();p.y+=step}else return;
   p.x=clamp(p.x,-.35,1.35);p.y=clamp(p.y,-.35,1.35);save();scheduleRender()
 }
 function initToolbar(){
