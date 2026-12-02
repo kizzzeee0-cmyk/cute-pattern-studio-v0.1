@@ -733,7 +733,7 @@ function renderLayerEditor(){let layer=currentLayer();let root=$('#layerEditor')
     let twoColorText=document.createElement('span');twoColorText.textContent='2색 교차 아가일 사용';
     twoColorSwitch.append(twoColorCheck,twoColorText);
     let twoColorNote=document.createElement('div');twoColorNote.className='control-subtitle';twoColorNote.textContent='켜면 대표색의 연하기 자동 조합 대신, 아래 두 색이 마름모마다 번갈아 배치돼.';
-    let twoColorGrid=document.createElement('div');twoColorGrid.className='argyle-two-color-grid';
+    let twoColorGrid=document.createElement('div');twoColorGrid.className='layer-editor-grid argyle-two-color-grid';
 
     const makeArgyleColorRow=(label,key,fallback)=>{
       let row=document.createElement('div');row.className='color-row';
