@@ -387,6 +387,7 @@ function renderMainNow(){
   updateSelected();renderCirclePreview();if(patternRestoreImage)drawPatternRestoreComparison()
 }
 function renderMain(){
+  if(window.GradientStudio&&window.GradientStudio.isActive()){window.GradientStudio.renderPreview();return}
   const token=++previewRenderToken;
   renderMainNow();
   const pending=state.layers.some(layer=>layer.enabled&&layer.sourceType==='uploaded'&&layer.assetId&&userAssets.some(asset=>asset.id===layer.assetId&&!asset._img));
@@ -1142,14 +1143,17 @@ function refreshPreviewZoom(){
   canvas.style.maxWidth='none';
   canvas.style.maxHeight='none';
   canvas.style.width=Math.max(80,fitW*zoom)+'px';
-  canvas.style.height=Math.max(80,fitH*zoom)+'px'
+  canvas.style.height=Math.max(80,fitH*zoom)+'px';
+  if(window.GradientStudio&&window.GradientStudio.isActive())requestAnimationFrame(()=>window.GradientStudio.syncOverlay())
 }
 function setZoom(v){zoom=clamp(v,.3,1.6);$('#zoomText').textContent=Math.round(zoom*100)+'%';refreshPreviewZoom()}
 function renderCirclePreview(){if(!circleCtx||!circleCanvas)return;let w=circleCanvas.width,h=circleCanvas.height,r=Math.min(w,h)/2-4;circleCtx.clearRect(0,0,w,h);circleCtx.save();circleCtx.beginPath();circleCtx.arc(w/2,h/2,r,0,Math.PI*2);circleCtx.closePath();circleCtx.clip();circleCtx.drawImage(canvas,0,0,w,h);circleCtx.restore();circleCtx.save();circleCtx.beginPath();circleCtx.arc(w/2,h/2,r,0,Math.PI*2);circleCtx.lineWidth=8;circleCtx.strokeStyle='rgba(255,255,255,.96)';circleCtx.stroke();circleCtx.beginPath();circleCtx.arc(w/2,h/2,r,0,Math.PI*2);circleCtx.lineWidth=1.5;circleCtx.strokeStyle='rgba(210,198,240,.95)';circleCtx.stroke();circleCtx.restore();}
 function randomizeAll(){
+if(window.GradientStudio&&window.GradientStudio.isActive()){window.GradientStudio.randomize();return}
 let palette=palettePresets[Math.floor(Math.random()*palettePresets.length)];state.bg.colors=[palette[0],palette[1]];state.bg.gradientStops=buildGradientStopsFromColors([palette[0],palette[1]]);state.layers.forEach((layer,i)=>{let candidates=PE.presets.filter(p=>(!$('#favoriteOnly').checked||favorites.has(p.id))&&(!$('#checkOnly')?.checked||checkPresetOnly(p)));let pool=candidates.length?candidates:PE.presets;let p=pool[Math.floor(Math.random()*Math.max(1,pool.length))];layer.sourceType='builtin';layer.presetId=p.id;let d=PE.defaults[p.id]||{};Object.assign(layer,d);layer.colors=normalizeColors(shuffle(palette.concat()).slice(0,4));layer.colors[4]=suggestLineColor(layer.colors);layer.size=clamp((d.size??layer.size)+(i*10),12,220);layer.gap=clamp((d.gap??layer.gap)+Math.floor(Math.random()*30),0,140);layer.jitter=clamp((d.jitter??20)+Math.floor(Math.random()*40),0,100);layer.rotation=Math.floor(-18+Math.random()*36);layer.opacity=clamp(100-i*18,20,100);layer.detail=Math.floor(25+Math.random()*70);layer.enabled=i===0?true:(Math.random()>.25);layer.randomSize=isUniformShapePresetId(p.id)?false:true;layer.randomAngle=isUniformShapePresetId(p.id)?false:true;layer.randomPosition=isUniformShapePresetId(p.id)?false:true;layer.offsetX=0;layer.offsetY=0;layer.row1OffsetX=0;layer.row1OffsetY=0;layer.row1Angle=0;layer.row2OffsetX=0;layer.row2OffsetY=0;layer.row2Angle=0;if(p.type==='graphic-composition'){layer.graphicSafeArea=d.graphicSafeArea??60;layer.graphicBarScale=d.graphicBarScale??100;layer.graphicCircleScale=d.graphicCircleScale??100;layer.graphicMotifMode=d.graphicMotifMode||'auto'}layer.checkerToneMode=false;layer.checkerToneBase=layer.colors[1];layer.seed=Math.floor(Math.random()*1e9)});persistAll();syncAll();toast('배경과 레이어 패턴을 랜덤으로 조합했어.')
 }
 async function exportPNG(seamless=false){
+  if(window.GradientStudio&&window.GradientStudio.isActive())return window.GradientStudio.exportPNG();
   let w=clampInt($('#exportW')?.value,16,8000,state.exportW||2000),
       h=clampInt($('#exportH')?.value,16,8000,state.exportH||2000);
   if(seamless){
@@ -1195,7 +1199,7 @@ async function exportPNG(seamless=false){
   resetCanvasRenderState(octx);
   let blob=await new Promise(r=>out.toBlob(r,'image/png'));
   if(!blob){toast('PNG 생성에 실패했어.');return}
-  blob=await attachPatternStudioMetadata(blob,{schema:2,version:'2.9.2',savedAt:Date.now(),state:stripStateForSave(state),export:{w,h,seamless:!!seamless}});
+  blob=await attachPatternStudioMetadata(blob,{schema:2,version:'3.0.0',savedAt:Date.now(),state:stripStateForSave(state),export:{w,h,seamless:!!seamless}});
   let link=document.createElement('a');link.href=URL.createObjectURL(blob);
   link.download=seamless?('cute-pattern-seamless-'+w+'x'+h+'.png'):('cute-pattern-'+w+'x'+h+'.png');
   link.click();
@@ -2405,7 +2409,7 @@ async function runPatternRestoreSyntheticTests(){
     tests.push({name:'C manual preset reanalysis',pass:!!mb&&mb.id==='pastel-checker',result:mb});
 
     let tiny=document.createElement('canvas');tiny.width=tiny.height=8;let blob=await new Promise(r=>tiny.toBlob(r,'image/png')),
-        payload={schema:2,version:'2.9.2',state:stripStateForSave(state)},tagged=await attachPatternStudioMetadata(blob,payload),
+        payload={schema:2,version:'3.0.0',state:stripStateForSave(state)},tagged=await attachPatternStudioMetadata(blob,payload),
         file=new File([tagged],'restore-test.png',{type:'image/png'}),meta=await readPatternStudioMetadata(file);
     tests.push({name:'D PNG metadata roundtrip',pass:meta?.schema===2&&meta?.version==='2.9.0'})
   }catch(err){tests.push({name:'diagnostic error',pass:false,error:String(err)})}
@@ -2587,7 +2591,7 @@ function bindGlobalControls(){
   $('#vignetteSoftness').oninput=e=>{state.bg.vignette=state.bg.vignette||{};state.bg.vignette.softness=+e.target.value;$('#vignetteSoftnessVal').textContent=`${e.target.value}%`;persistAll();renderMain()};
   $('#resetVignetteBtn').onclick=()=>{state.bg.vignette={enabled:false,color:'#6F55C9',range:72,strength:28,softness:28};persistAll();syncGlobalControls();renderMain()};
   $('#randomizeAll').onclick=randomizeAll;
-  $('#resetBtn').onclick=()=>{if(!confirm('현재 설정을 초기화할까?'))return;state=makeInitialState();activeLayerIndex=0;persistAll();syncAll();toast('초기 상태로 되돌렸어.')};
+  $('#resetBtn').onclick=()=>{if(window.GradientStudio&&window.GradientStudio.isActive()){window.GradientStudio.resetAll();return}if(!confirm('현재 설정을 초기화할까?'))return;state=makeInitialState();activeLayerIndex=0;persistAll();syncAll();toast('초기 상태로 되돌렸어.')};
   $('#savePresetBtn').onclick=saveCurrentPreset;
   $('#duplicateLayerBtn').onclick=()=>addLayer(true);
   $('#exportBtn').onclick=()=>exportPNG(false);
@@ -2672,6 +2676,14 @@ function bindGlobalControls(){
   $('#tileH').onblur=e=>commitTileSize('h',e.target);
 }
 function syncAll(){syncGlobalControls();syncLayerUI();renderPatternList();renderMain();renderAssetList();renderFavoritePreview();renderSavedPresets();renderReferenceWorkspace()}
+
+window.PatternStudioBridge={
+  getCanvasSize:()=>getCanvasTargetSize(),
+  setCanvasSize:(w,h)=>{state.exportW=clampInt(w,16,8000,state.exportW||2000);state.exportH=clampInt(h,16,8000,state.exportH||2000);if($('#exportW'))$('#exportW').value=state.exportW;if($('#exportH'))$('#exportH').value=state.exportH;persistAll();resizePreviewCanvasToOutput();renderMain()},
+  renderMain:()=>renderMain(),
+  toast:(msg)=>toast(msg),
+  setZoom:(v)=>setZoom(v)
+};
 
 loadLocal();
 runtimeSelfCheck();
