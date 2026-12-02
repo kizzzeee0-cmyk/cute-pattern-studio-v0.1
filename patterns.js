@@ -7,7 +7,8 @@
   function jitter(rng,amount){return (rng()-.5)*2*amount}
   function rotatePoint(x,y,a){let c=Math.cos(a),s=Math.sin(a);return[x*c-y*s,x*s+y*c]}
   function roundRect(ctx,x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
-  function heart(ctx,x,y,s,rot=0){ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.beginPath();ctx.moveTo(0,s*.35);ctx.bezierCurveTo(-s*.62,-s*.05,-s*.48,-s*.58,0,-s*.30);ctx.bezierCurveTo(s*.48,-s*.58,s*.62,-s*.05,0,s*.35);ctx.closePath();ctx.restore()}
+  function traceHeart(ctx,rx=1,ry=rx){ctx.beginPath();ctx.moveTo(0,-.60*ry);ctx.bezierCurveTo(-.14*rx,-.82*ry,-.31*rx,-.88*ry,-.48*rx,-.88*ry);ctx.bezierCurveTo(-.78*rx,-.88*ry,-rx,-.62*ry,-rx,-.30*ry);ctx.bezierCurveTo(-rx,.12*ry,-.50*rx,.60*ry,0,.88*ry);ctx.bezierCurveTo(.50*rx,.60*ry,rx,.12*ry,rx,-.30*ry);ctx.bezierCurveTo(rx,-.62*ry,.78*rx,-.88*ry,.48*rx,-.88*ry);ctx.bezierCurveTo(.31*rx,-.88*ry,.14*rx,-.82*ry,0,-.60*ry);ctx.closePath()}
+  function heart(ctx,x,y,s,rot=0){ctx.save();ctx.translate(x,y);ctx.rotate(rot);traceHeart(ctx,s*.425,s*.425);ctx.restore();ctx.lineJoin='round'}
   function star(ctx,x,y,r1,r2,n=5,rot=-Math.PI/2){ctx.beginPath();for(let i=0;i<n*2;i++){let r=i%2?r2:r1,a=rot+i*Math.PI/n;let px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.closePath()}
   function sparkle(ctx,x,y,s,rot=0){ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.beginPath();ctx.moveTo(0,-s);ctx.quadraticCurveTo(s*.12,-s*.12,s,0);ctx.quadraticCurveTo(s*.12,s*.12,0,s);ctx.quadraticCurveTo(-s*.12,s*.12,-s,0);ctx.quadraticCurveTo(-s*.12,-s*.12,0,-s);ctx.closePath();ctx.restore()}
   function bow(ctx,x,y,s,rot=0){ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.beginPath();ctx.moveTo(-s*.08,0);ctx.bezierCurveTo(-s*.52,-s*.5,-s*.8,-s*.1,-s*.38,s*.12);ctx.bezierCurveTo(-s*.7,s*.52,-s*.25,s*.58,-s*.05,s*.12);ctx.arc(0,0,s*.13,0,TAU);ctx.moveTo(s*.08,0);ctx.bezierCurveTo(s*.52,-s*.5,s*.8,-s*.1,s*.38,s*.12);ctx.bezierCurveTo(s*.7,s*.52,s*.25,s*.58,s*.05,s*.12);ctx.fill();ctx.restore()}
@@ -1185,5 +1186,5 @@
     'graphic-scatter':{size:90,gap:18,jitter:0,stroke:3,detail:66,opacity:100,graphicSafeArea:60,graphicBarScale:100,graphicCircleScale:100,graphicSmallScale:100,graphicLargeScale:110,graphicBalance:88,graphicMotifMode:'sparkle'},
     'sunburst-bg':{size:90,gap:0,jitter:0,stroke:0,detail:68,opacity:100},'soft-sunburst-bg':{size:90,gap:0,jitter:0,stroke:0,detail:48,opacity:100,softSunRayCount:36,softSunRayThickness:100,softSunThicknessMode:'equal-bands-v2',softSunRayOpacity:72,softSunSoftness:34,softSunCenterX:48,softSunCenterY:54},'glossy-sun-bg':{size:90,gap:0,jitter:0,stroke:0,detail:54,opacity:100},'sparkle-glow-bg':{size:90,gap:0,jitter:0,stroke:0,detail:58,opacity:100}
   };
-  window.PatternEngine={presets,defaults,render};
+  window.PatternEngine={presets,defaults,render,traceHeart};
 })();
